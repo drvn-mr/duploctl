@@ -1,3 +1,5 @@
+import os
+
 import requests
 from cachetools import cachedmethod, TTLCache
 from duplocloud.commander import Client
@@ -9,6 +11,7 @@ from duplocloud.authcooldown import (
     get_host_cache_key, CooldownResult
 )
 
+CLIENT_LISTEN_PORT_ENV_VAR = "DUPLO_LISTEN_PORT"
 
 class _NullCache(dict):
     """A cache that never stores anything, effectively disabling caching."""
@@ -78,12 +81,15 @@ class DuploAPI():
     use_cooldown = cooldown_enabled and not is_tty()
 
     open_browser = True
-    listen_port = 0
+
+    listen_port_env = os.environ.get(CLIENT_LISTEN_PORT_ENV_VAR, "")
+    listen_port = int(listen_port_env) if listen_port_env else 0
+
     timeout = 180  # default 3 minute timeout
 
     if use_cooldown:
       listen_port, open_browser, timeout, early = check_cooldown_before_listen(
-          self.duplo.cache_dir, self.duplo.host, self.duplo.isadmin, 0, cooldown_duration,
+          self.duplo.cache_dir, self.duplo.host, self.duplo.isadmin, listen_port, cooldown_duration,
           get_cached_token=self._try_cached_token)
       if early is not None:
         return self._handle_cooldown_result(early)
